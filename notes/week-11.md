@@ -12,6 +12,14 @@ Previous: [Week 10](week-10.md) · [Index](README.md) · Next: [Week 12](week-12
 
 ### Notes
 
+```mermaid
+flowchart TD
+    S["Nmap sends SYN"] --> Q{"What comes back?"}
+    Q -->|"SYN-ACK"| O["open"]
+    Q -->|"RST"| C["closed"]
+    Q -->|"nothing, or an ICMP error"| F["filtered"]
+```
+
 Nmap normally asks three questions in order: is the host up, which ports are open, and what is running there?
 
 ```bash

@@ -12,6 +12,13 @@ Previous: [Week 3](week-03.md) · [Index](README.md) · Next: [Week 5](week-05.m
 
 ### Notes
 
+```mermaid
+flowchart TD
+    A["Application: HTTP, DNS"] --> T["Transport: TCP, UDP (ports)"]
+    T --> N["Internet: IP (addresses)"]
+    N --> L["Link: Ethernet, Wi-Fi (MAC)"]
+```
+
 Networking is split into **layers** so each part can change on its own. Each layer wraps the data from the one above, like an envelope inside an envelope (**encapsulation**).
 
 | OSI layer | Job | Address or unit | Example | TCP/IP model |
@@ -63,6 +70,14 @@ Networking is split into **layers** so each part can change on its own. Each lay
 **Goal:** any subnet in under two minutes.
 
 ### Notes
+
+```mermaid
+flowchart TD
+    A["192.168.1.0/24<br/>254 hosts"] --> B["192.168.1.0/25<br/>126 hosts"]
+    A --> C["192.168.1.128/25<br/>126 hosts"]
+    C --> D["192.168.1.128/26<br/>62 hosts"]
+    C --> E["192.168.1.192/26<br/>62 hosts"]
+```
 
 An IPv4 address is 32 bits. `/26` means the first 26 bits name the **network** and the remaining 6 name the **host**. With n host bits there are 2ⁿ addresses. The first is the network address and the last is the broadcast address, so usable hosts are 2ⁿ − 2.
 

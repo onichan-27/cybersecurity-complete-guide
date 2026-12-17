@@ -58,6 +58,15 @@ PortSwigger Academy, **Access control** topic: do the Apprentice labs. For each,
 
 ### Notes
 
+```mermaid
+flowchart LR
+    A["Account A<br/>owns order 1"] -->|"asks for order 1"| S["Server"]
+    B["Account B<br/>owns order 2"] -->|"also asks for order 1"| S
+    S --> Q{"Does B get<br/>A's order?"}
+    Q -->|Yes| V["Broken access control"]
+    Q -->|No| OK["Check works"]
+```
+
 1. Create accounts **A** and **B**.
 2. As A, use every feature. Save the requests.
 3. Repeat A's requests with **B's** token. Can B see or change A's data?

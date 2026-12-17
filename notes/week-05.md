@@ -227,6 +227,15 @@ Change it to show only the last hour, then to count failures per user with `Grou
 
 ### Notes
 
+```mermaid
+flowchart TD
+    DC["Domain controller<br/>knows every user and computer"]
+    U["User logs in"] --> P["Company PC"] -->|"checks with"| DC
+    DC -->|"group policy"| P
+    DC -->|"tickets"| P
+    P -->|"uses a ticket"| S["File server"]
+```
+
 Without a directory, 500 computers would each have their own separate user list. **Active Directory (AD)** gives an organisation one central list of users, computers and rules.
 
 | Term | Meaning |

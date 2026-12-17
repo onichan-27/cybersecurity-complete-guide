@@ -92,6 +92,13 @@ Tactic, technique, tactic, technique.
 
 ### Notes
 
+```mermaid
+flowchart TD
+    I(("Internet")) --> F["Firewall<br/>block by rule"] --> P["IPS<br/>block known attacks"] --> S["Patched server"]
+    S --> L["Logs"]
+    L --> A["Alert to a person"]
+```
+
 - A **network firewall** protects a whole network. A **host firewall** protects one machine, even from its neighbours.
 - **Default deny** means blocking everything and then allowing what you need.
 - A **stateful** firewall remembers connections, so replies to your own requests are let in automatically.

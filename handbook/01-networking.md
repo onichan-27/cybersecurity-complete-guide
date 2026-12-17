@@ -44,6 +44,18 @@ The receiver unwraps in reverse. Each header carries a field saying **what is in
 
 ## 2. Local delivery: Ethernet and ARP
 
+```mermaid
+sequenceDiagram
+    participant A as You (.2)
+    participant L as Everyone on the LAN
+    participant B as Target (.5)
+    A->>L: Broadcast: who has .5?
+    L->>B: Every machine hears it
+    B-->>A: .5 is at my MAC address
+    Note over A: Saves the answer in the ARP cache
+    A->>B: Frame sent to that MAC
+```
+
 IP addresses say *where in the world*. But on a local network, frames are delivered by **MAC address**. Something must translate, and that is ARP.
 
 **Sending from 192.168.64.2 to 192.168.64.5 (same network):**
@@ -55,6 +67,13 @@ IP addresses say *where in the world*. But on a local network, frames are delive
 5. The sender caches the answer and sends the frame.
 
 **Sending to 8.8.8.8 (different network):** the same steps, except the sender asks ARP for its **default gateway's** MAC. The frame is addressed to the router's MAC, while the packet inside is still addressed to 8.8.8.8.
+
+```mermaid
+flowchart TD
+    PC["Your PC"] -->|"dst IP 8.8.8.8<br/>dst MAC: your router"| R1["Your router"]
+    R1 -->|"dst IP 8.8.8.8<br/>dst MAC: next router"| R2["Next router"]
+    R2 -->|"dst IP 8.8.8.8<br/>dst MAC: server"| S["8.8.8.8"]
+```
 
 > **The rule to remember:** IP addresses identify the two ends and normally stay the same along the path. MAC addresses identify the two ends of *this hop* and change at every router. (NAT is the exception that changes IPs.)
 
@@ -104,6 +123,15 @@ TTL also leaks information. Linux and macOS usually start at 64, Windows at 128,
 **IP is best effort.** It promises nothing about delivery, order or duplicates. Nor does it verify the source address, so it can be **spoofed**. Spoofing works for one-way floods. It is of little use for a normal TCP connection, because the replies go to the spoofed address and the attacker cannot finish the handshake. Networks should drop outgoing packets whose source is not theirs (ingress filtering, known as BCP 38).
 
 ### Routing decisions
+
+```mermaid
+flowchart TD
+    A["Packet to send"] --> B{"Destination in<br/>my own network?"}
+    B -->|Yes| C["ARP for the target's MAC<br/>deliver directly"]
+    B -->|No| D["Look in the routing table"]
+    D --> E["Choose the longest<br/>matching prefix"]
+    E --> F["ARP for that router's MAC<br/>and send it there"]
+```
 
 A routing table is a list of "for this network, go that way":
 
@@ -162,11 +190,16 @@ TCP turns an unreliable packet service into a reliable, ordered stream of bytes 
 
 ### Opening
 
-```
-Client (port 51240)                         Server (port 443)
-  SYN      seq=1000                 ──────▶  LISTEN → SYN_RECEIVED
-  ◀──────  SYN-ACK  seq=7000  ack=1001
-  ACK      seq=1001  ack=7001       ──────▶  ESTABLISHED
+```mermaid
+sequenceDiagram
+    participant C as Client :51240
+    participant S as Server :443
+    C->>S: SYN, seq=1000
+    Note over S: SYN_RECEIVED
+    S->>C: SYN-ACK, seq=7000, ack=1001
+    Note over C: ESTABLISHED
+    C->>S: ACK, seq=1001, ack=7001
+    Note over S: ESTABLISHED
 ```
 
 Each side picks an **initial sequence number** and the other acknowledges it. SYN uses up one number, which is why the ack is 1001.
@@ -187,6 +220,18 @@ A connection is identified by **four values**: source IP, source port, destinati
 Keeping flow control and congestion control apart is a favourite follow-up.
 
 ### Closing
+
+```mermaid
+sequenceDiagram
+    participant A as Closes first
+    participant B as Other side
+    A->>B: FIN
+    B->>A: ACK
+    Note over B: CLOSE_WAIT until the program closes its socket
+    B->>A: FIN
+    A->>B: ACK
+    Note over A: TIME_WAIT, then closed
+```
 
 `FIN → ACK`, then `FIN → ACK` in the other direction, because each direction closes separately. `RST` ends it at once.
 
@@ -236,12 +281,21 @@ Use it when a late answer is worthless (voice, video, games), when the exchange 
 | Recursive resolver | Does the work and caches. Your company's, or a public one |
 | Root, TLD, authoritative servers | Each knows the next step. The authoritative server has the real answer |
 
-```
-You ──"example.com?"──▶ Recursive resolver
-                          ├─▶ root:           "ask the .com servers"
-                          ├─▶ .com server:    "ask example.com's name servers"
-                          └─▶ authoritative:  "104.20.23.154"
-You ◀─────answer──────── (kept until the TTL runs out)
+```mermaid
+sequenceDiagram
+    participant Y as You
+    participant R as Recursive resolver
+    participant O as Root server
+    participant T as .com server
+    participant A as Authoritative server
+    Y->>R: example.com?
+    R->>O: example.com?
+    O-->>R: Ask the .com servers
+    R->>T: example.com?
+    T-->>R: Ask example.com's name servers
+    R->>A: example.com?
+    A-->>R: 104.20.23.154
+    R-->>Y: 104.20.23.154 (cached until the TTL ends)
 ```
 
 Your query is **recursive** ("give me the final answer"). The resolver's queries are **iterative** ("give me the best you have").
@@ -281,6 +335,16 @@ example.com.   300   IN   A   104.20.23.154
 
 ## 8. DHCP and NAT
 
+```mermaid
+sequenceDiagram
+    participant C as Client (no address yet)
+    participant S as DHCP server
+    C->>S: Discover (broadcast)
+    S-->>C: Offer 192.168.1.50
+    C->>S: Request 192.168.1.50 (broadcast)
+    S-->>C: Acknowledge, with gateway and DNS
+```
+
 **DHCP (DORA):**
 
 | Step | From | Says |
@@ -298,6 +362,14 @@ Server port 67, client port 68, UDP. A client that gets no answer may give itsel
 |---|---|
 | 192.168.1.10:51240 | 203.0.113.7:40001 |
 | 192.168.1.11:51240 | 203.0.113.7:40002 |
+
+```mermaid
+flowchart LR
+    A["192.168.1.10:51240"] --> R["Router<br/>NAT table"]
+    B["192.168.1.11:51240"] --> R
+    R -->|"203.0.113.7:40001"| S["Web server"]
+    R -->|"203.0.113.7:40002"| S
+```
 
 **Is NAT a security feature?** It blocks unrequested incoming connections as a *side effect*, because there is no matching entry. But it does not inspect anything, does nothing about traffic that users start, and is not a policy. The stateful firewall is the control.
 
@@ -346,16 +418,18 @@ You can read a lot here: a CDN answered instead of the origin server (`server`, 
 
 TLS gives **confidentiality, integrity and server authentication**. (The client can be authenticated too, with mutual TLS.)
 
-```
-Client                                         Server
-ClientHello: versions, ciphers, key share,
-             server name (SNI)          ─────▶
-                        ◀─────  ServerHello: chosen cipher, key share
-                                { Certificate, proof of private key, Finished }
-{ Finished } + first request            ─────▶
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Server
+    C->>S: ClientHello: versions, ciphers, key share, server name (SNI)
+    S->>C: ServerHello: chosen cipher, key share
+    Note over C,S: Both now have the same secret. All that follows is encrypted
+    S->>C: Certificate, proof of private key, Finished
+    C->>S: Finished and the first request
 ```
 
-Everything in `{ }` is already encrypted.
+Everything from the certificate onwards is already encrypted.
 
 1. Both sides send a **key share** (Diffie–Hellman) and each works out the same secret. An observer who sees both shares cannot.
 2. The server sends its **certificate chain**, and **signs the handshake so far** with its private key. This proves that it really holds the key and that nobody altered the messages.
@@ -405,6 +479,19 @@ Most of the delay was TLS setup. That is why connection reuse matters so much.
 
 ## 11. The big question: what happens when you open a website?
 
+```mermaid
+flowchart TD
+    A["1. Browser reads the URL"] --> B["2. DNS: name to IP address"]
+    B --> C["3. ARP: find the gateway's MAC"]
+    C --> D["4. Routers forward the packet<br/>NAT changes the source"]
+    D --> E["5. TCP handshake on port 443"]
+    E --> F["6. TLS: agree keys,<br/>check certificate"]
+    F --> G["7. HTTP request"]
+    G --> H["8. CDN, WAF, load balancer"]
+    H --> I["9. Application and database"]
+    I --> J["10. Response: browser builds the page"]
+```
+
 Nearly every interviewer asks it. Give the 60-second version first, then offer depth: *"I can go further into DNS, TCP, TLS or the security side. Which would you like?"*
 
 **60-second version**
@@ -443,6 +530,23 @@ Nearly every interviewer asks it. Give the 60-second version first, then offer d
 2  allow  10.1.0.200      → 10.1.0.210   tcp/5432
 3  allow  10.1.0.250      → 10.1.0.0/24  tcp/22
 4  deny   any             → any          any        log
+```
+
+```mermaid
+flowchart TD
+    I(("Internet")) -->|"443 only"| F1{{"Firewall"}}
+    F1 --> W
+    subgraph DMZ["DMZ"]
+        W["Web server"]
+    end
+    W -->|"5432 only"| F2{{"Firewall"}}
+    F2 --> D
+    subgraph INT["Internal network"]
+        D[("Database")]
+        M["Admin machine"]
+    end
+    M -->|"22 only"| F2
+    F2 -->|"22 only"| W
 ```
 
 A reviewer asks of every rule: who owns it, why does it exist, can it be narrower, and has it been used recently?

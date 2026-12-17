@@ -10,6 +10,13 @@ Previous: [Week 6](week-06.md) · [Index](README.md) · Next: [Week 8](week-08.m
 
 ### Notes
 
+```mermaid
+flowchart TD
+    S["Security goals"] --> C["Confidentiality<br/>only the right people can read it"]
+    S --> I["Integrity<br/>it has not been changed"]
+    S --> A["Availability<br/>it works when needed"]
+```
+
 Security protects three properties:
 
 | Property | Question | Broken when | Protected by |
@@ -113,6 +120,11 @@ Make a table with ten rows: asset, threat, vulnerability, likelihood, impact, ri
 **Goal:** judge how strong a login process is.
 
 ### Notes
+
+```mermaid
+flowchart LR
+    A["Identification<br/>who do you say you are?"] --> B["Authentication<br/>prove it"] --> C["Authorisation<br/>what may you do?"] --> D["Accounting<br/>what did you do?"]
+```
 
 Four steps, often confused:
 

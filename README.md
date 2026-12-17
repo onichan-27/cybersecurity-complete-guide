@@ -8,6 +8,11 @@ A free, self-study path into cybersecurity: a roadmap, a week-by-week study plan
 
 ## Start here
 
+```mermaid
+flowchart LR
+    R["Roadmap<br/>the whole journey"] --> S["Study plan<br/>what to learn each week"] --> N["Session notes<br/>do the labs"] --> H["Handbook<br/>explain it in interviews"]
+```
+
 | If you want to... | Open |
 |---|---|
 | See the whole plan and timeline | [ROADMAP.md](ROADMAP.md) |

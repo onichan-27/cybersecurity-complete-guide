@@ -74,6 +74,12 @@ PortSwigger Academy, **Cross-site scripting** topic: the Apprentice labs. Write 
 
 ### Notes
 
+```mermaid
+flowchart LR
+    D["User data"] --> E["Encode for<br/>its context"] --> P["Page"]
+    P --> C["CSP blocks<br/>unexpected scripts"] --> H["HttpOnly keeps<br/>cookies unreadable"]
+```
+
 **1. Encode on output, for the right context.** This is the main fix. [scripts/escape_demo.py](scripts/escape_demo.py) shows it:
 
 ```

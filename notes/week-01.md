@@ -72,6 +72,16 @@ So every image you download should say **ARM64**. If a tool later fails with `Ex
 
 ### Notes
 
+```mermaid
+flowchart TD
+    subgraph MAC["Your Mac (the host)"]
+        H["Virtualisation app"]
+        H --> K["Kali VM<br/>practice tools"]
+        H --> U["Ubuntu VM<br/>server to harden"]
+        K <-->|"virtual network"| U
+    end
+```
+
 A VM's virtual network card can be connected in different ways:
 
 | Mode | Guest can reach | Who can reach the guest | Use it for |
@@ -121,6 +131,14 @@ In `ip a`, look for a line such as `inet 192.168.64.5/24`. The address is `192.1
 **Goal:** break a VM on purpose and bring it back.
 
 ### Notes
+
+```mermaid
+flowchart LR
+    A["Clean install"] -->|"take snapshot"| B["Snapshot"]
+    B --> C["Experiment"]
+    C -->|"it broke"| D["Restore"]
+    D --> B
+```
 
 A **snapshot** saves a VM's state at one moment so you can return to it. Take one **before** any risky change. A snapshot is not a backup: it lives on the same disk as the VM, so losing that disk loses both.
 

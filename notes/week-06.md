@@ -215,6 +215,12 @@ It can wait forever.
 
 ### Notes
 
+```mermaid
+flowchart TD
+    W["Working folder"] -->|"git add"| S["Staging area"] -->|"git commit"| L["Local history"] -->|"git push"| G["GitHub"]
+    G -->|"git pull"| W
+```
+
 Git keeps the history of a folder. Changes move through three places: your **working folder**, the **staging area** (`git add`), then the **repository** (`git commit`). `git push` sends commits to GitHub.
 
 ```bash

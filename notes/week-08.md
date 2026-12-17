@@ -10,6 +10,14 @@ Previous: [Week 7](week-07.md) · [Index](README.md) · Next: [Week 9](week-09.m
 
 ### Notes
 
+```mermaid
+flowchart TD
+    A["Change data into another form"] --> B{"Can it be reversed?"}
+    B -->|"Yes, by anyone"| E["Encoding: Base64"]
+    B -->|"Yes, with a key"| C["Encryption: AES"]
+    B -->|No| H["Hashing: SHA-256"]
+```
+
 | | Purpose | Reversible? | Needs a key? | Example |
 |---|---|---|---|---|
 | **Encoding** | Change format | Yes, by anyone | No | Base64, URL encoding |
@@ -66,6 +74,16 @@ gpg --decrypt note.txt.gpg
 **Goal:** explain how your browser trusts a site it has never seen.
 
 ### Notes
+
+```mermaid
+flowchart TD
+    subgraph E["Keep a message secret"]
+        A["Encrypt with the<br/>receiver's PUBLIC key"] --> B["Decrypt with the<br/>receiver's PRIVATE key"]
+    end
+    subgraph S["Prove who wrote it"]
+        C["Sign with the<br/>sender's PRIVATE key"] --> D["Verify with the<br/>sender's PUBLIC key"]
+    end
+```
 
 **Asymmetric cryptography** uses a pair: a public key everyone can have, and a private key only you have. Common kinds are **RSA** and **elliptic curve**.
 

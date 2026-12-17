@@ -66,6 +66,19 @@ At logon, LSASS creates an **access token**: your SID, all group SIDs, your priv
 
 ## 3. How Windows decides access
 
+```mermaid
+flowchart TD
+    A["Token meets the DACL"] --> B{"Explicit deny?"}
+    B -->|Yes| X["Refused"]
+    B -->|No| C{"Explicit allow?"}
+    C -->|Yes| Y["Allowed"]
+    C -->|No| D{"Inherited deny?"}
+    D -->|Yes| X
+    D -->|No| E{"Inherited allow?"}
+    E -->|Yes| Y
+    E -->|"No match"| X
+```
+
 Every securable object has a **security descriptor**: its owner, a **DACL** (who may do what) and a **SACL** (what gets audited). Windows compares the token with the DACL in order:
 
 1. Explicit deny
@@ -104,14 +117,17 @@ Every securable object has a **security descriptor**: its owner, a **DACL** (who
 
 ## 5. Active Directory structure
 
-```
-Forest: corp.example                 ← the security boundary
-├── Domain: corp.example
-│   ├── Domain controllers (copies of the directory)
-│   ├── OU: Staff    ← GPO "Staff settings"
-│   ├── OU: Servers  ← GPO "Server hardening"
-│   └── OU: Tier 0
-└── Domain: emea.corp.example        ← automatic two-way trust
+```mermaid
+flowchart TD
+    subgraph F["Forest: corp.example (the security boundary)"]
+        D1["Domain: corp.example"] <-->|"automatic two-way trust"| D2["Domain: emea.corp.example"]
+        D1 --> DC["Domain controllers<br/>copies of the directory"]
+        D1 --> S["OU: Staff"]
+        D1 --> V["OU: Servers"]
+        D1 --> T["OU: Tier 0"]
+        G1["GPO: Staff settings"] -.-> S
+        G2["GPO: Server hardening"] -.-> V
+    end
 ```
 
 | Term | Precisely |
@@ -131,6 +147,13 @@ Forest: corp.example                 ← the security boundary
 
 **The permission graph.** AD objects have ACLs too. If Helpdesk can reset Amir's password, and Amir is in Server Admins, then Helpdesk can become Server Admins. These chains are invisible in a group list. Attackers and defenders both map them with graph tools such as **BloodHound**. Defenders should do it first.
 
+```mermaid
+flowchart TD
+    H["Helpdesk group"] -->|"can reset password of"| A["Amir"]
+    A -->|"is a member of"| S["Server Admins"]
+    S -->|"are administrators on"| V["Servers"]
+```
+
 Dangerous rights on an object: `GenericAll`, `GenericWrite`, `WriteDacl`, `WriteOwner`, `ForceChangePassword`, `AddMember`.
 
 ---
@@ -139,11 +162,16 @@ Dangerous rights on an object: `GenericAll`, `GenericWrite`, `WriteDacl`, `Write
 
 A challenge-and-response protocol, with three messages:
 
-```
-1. Client → Server:  NEGOTIATE       "I'd like to log in"
-2. Server → Client:  CHALLENGE       a random number
-3. Client → Server:  AUTHENTICATE    an answer calculated from the challenge and the NT hash
-   Server → DC:      "Is this answer right for this user?"
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant S as Server
+    participant D as Domain controller
+    C->>S: NEGOTIATE: I'd like to log in
+    S->>C: CHALLENGE: a random number
+    C->>S: AUTHENTICATE: answer made from the challenge and the NT hash
+    S->>D: Is this answer right for this user?
+    D-->>S: Yes or no
 ```
 
 The password never crosses the network. But there are three weaknesses:
@@ -174,18 +202,17 @@ The password never crosses the network. But there are three weaknesses:
 | **krbtgt** key | Only the KDC |
 | Service account's key | Service and KDC |
 
-```
-Client                         KDC (DC)                       File server
-  │ 1 AS-REQ  ───────────────────▶                                  │
-  │   "I'm Amir" + time, encrypted with Amir's key                  │
-  │ 2 AS-REP  ◀───────────────────                                  │
-  │   TGT (encrypted with krbtgt key) + session key                 │
-  │ 3 TGS-REQ ───────────────────▶                                  │
-  │   TGT + "I want cifs/fileserver"                                │
-  │ 4 TGS-REP ◀───────────────────                                  │
-  │   service ticket (encrypted with the file server's key)         │
-  │ 5 AP-REQ ────────────────────────────────────────────────────▶  │
-  │   service ticket + proof that I hold the session key            │
+```mermaid
+sequenceDiagram
+    participant C as Client (Amir)
+    participant K as KDC on the DC
+    participant F as File server
+    C->>K: 1. AS-REQ: I'm Amir, plus time encrypted with Amir's key
+    K-->>C: 2. AS-REP: TGT (encrypted with krbtgt key) and a session key
+    C->>K: 3. TGS-REQ: TGT, and I want cifs/fileserver
+    K-->>C: 4. TGS-REP: service ticket (encrypted with the file server's key)
+    C->>F: 5. AP-REQ: service ticket, plus proof that I hold the session key
+    Note over F: Reads the groups in the PAC and decides on access
 ```
 
 **Read each step as a question:**
@@ -235,6 +262,16 @@ Do not memorise names. For each, ask: **which key or step is abused?**
 ---
 
 ## 9. Defending Active Directory
+
+```mermaid
+flowchart TD
+    A0["Tier 0 admins"] --> T0["Tier 0: domain controllers,<br/>identity, certificates, their backups"]
+    A1["Tier 1 admins"] --> T1["Tier 1: servers<br/>and applications"]
+    A2["Tier 2 admins"] --> T2["Tier 2: workstations<br/>and users"]
+    A0 -.-x|"never log in here"| T1
+    A0 -.-x|"never log in here"| T2
+    A1 -.-x|"never log in here"| T2
+```
 
 **The tier model.** Administration is split so that a stolen credential cannot climb:
 

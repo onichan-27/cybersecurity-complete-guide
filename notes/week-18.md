@@ -105,6 +105,11 @@ The report is the only thing a client keeps. A brilliant test with a poor report
 
 ### A finding, written well
 
+```mermaid
+flowchart TD
+    A["Title"] --> B["Severity<br/>and why"] --> C["Evidence"] --> D["Impact"] --> E["Fix"] --> F["How to verify"]
+```
+
 > **Any customer can view another customer's basket**
 >
 > **Severity:** High

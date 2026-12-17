@@ -28,6 +28,11 @@ IT support is a respected way in. People who have run systems make better securi
 
 ## 2. How the process usually works
 
+```mermaid
+flowchart TD
+    A["Application"] --> B["Screening"] --> C["Online test"] --> D["Technical 1<br/>fundamentals"] --> E["Technical 2<br/>scenarios"] --> F["Final<br/>and HR"]
+```
+
 | Round | Who | What they are checking |
 |---|---|---|
 | Screening | HR | Communication, interest, salary, availability |
@@ -84,6 +89,14 @@ Use **your own** real numbers and problems. If that SSH problem didn't happen to
 ---
 
 ## 5. How to answer technical questions
+
+```mermaid
+flowchart TD
+    Q["Question"] --> K{"Do you know it?"}
+    K -->|Yes| A["Direct answer"] --> B["How it works"] --> C["Example"] --> D["Limit or trade-off"]
+    K -->|Partly| E["Say what you know,<br/>reason about the rest"]
+    K -->|No| F["Say so, then say<br/>how you would find out"]
+```
 
 **Pattern:** direct answer → how it works → example → limit or trade-off.
 

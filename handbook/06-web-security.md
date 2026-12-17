@@ -16,6 +16,13 @@ Most candidates stop at step three. Steps four and five get the job.
 
 ## 1. One idea behind most flaws
 
+```mermaid
+flowchart LR
+    U["Untrusted input"] --> J{"Joined into<br/>instructions?"}
+    J -->|Yes| A["Interpreter obeys the input:<br/>injection flaw"]
+    J -->|"No, passed separately"| S["Interpreter sees only data:<br/>safe"]
+```
+
 Applications build instructions for other systems: a database, a shell, a browser, a template engine. A flaw appears when **untrusted data crosses into the instructions**.
 
 | Interpreter | Flaw |
@@ -48,6 +55,19 @@ The other large group is **missing decisions**: the code works, but nobody asked
 
 ### CORS
 
+```mermaid
+sequenceDiagram
+    participant P as Page on partner.example
+    participant B as Browser
+    participant A as API on another origin
+    P->>B: Request with JSON
+    B->>A: Preflight OPTIONS: may this origin do this?
+    A-->>B: Allowed origin: partner.example
+    B->>A: The real request
+    A-->>B: Response
+    B-->>P: Page may read it, because the origin was allowed
+```
+
 CORS **loosens** the same-origin policy. It is not a protection that you add.
 
 ```
@@ -66,6 +86,18 @@ Access-Control-Allow-Credentials: true
 ---
 
 ## 3. Sessions and tokens
+
+```mermaid
+sequenceDiagram
+    participant U as Browser
+    participant S as Server
+    U->>S: Username and password
+    Note over S: Creates a new random session ID
+    S-->>U: Set-Cookie: session ID
+    U->>S: Next request, cookie sent automatically
+    Note over S: Looks up the session, then checks permission
+    S-->>U: Page
+```
 
 | | Server-side session | JWT |
 |---|---|---|
@@ -102,6 +134,13 @@ The `__Host-` prefix makes browsers insist on `Secure`, `Path=/` and no `Domain`
 
 ```python
 query = "SELECT * FROM users WHERE name = '" + name + "'"
+```
+
+```mermaid
+flowchart TD
+    N["Name typed by the user"]
+    N --> V["Joined into the SQL text"] --> V2["Database parses input and query together"] --> V3["Input can change the query"]
+    N --> P["Sent as a parameter"] --> P2["Database has already parsed the query"] --> P3["Input can only be a value"]
 ```
 
 **Types:**
@@ -142,6 +181,18 @@ query = f"SELECT name, created_at FROM users ORDER BY {column}"
 
 ## 5. Cross-site scripting
 
+```mermaid
+sequenceDiagram
+    participant A as Attacker
+    participant S as Your site
+    participant V as Victim's browser
+    A->>S: Comment containing a script
+    Note over S: Stored, and not encoded on output
+    V->>S: Opens the page
+    S-->>V: Page including the script
+    Note over V: Script runs as the victim
+```
+
 **What:** an attacker's script runs in a victim's browser, as part of your site.
 
 **Types:** reflected, stored and DOM-based are explained in [week 16](../notes/week-16.md). For interviews, be ready to say *which side is at fault*: reflected and stored are normally server-side output mistakes, and DOM-based is a mistake in your own JavaScript. With DOM XSS, the payload may never reach the server (anything after `#` is not sent), so **server logs and a WAF may never see it**.
@@ -176,6 +227,17 @@ Introduce it with `Content-Security-Policy-Report-Only`, read the reports, fix, 
 
 ## 6. CSRF
 
+```mermaid
+sequenceDiagram
+    participant V as Victim's browser (logged in)
+    participant E as Other site
+    participant S as Your site
+    V->>E: Opens a page
+    E-->>V: Page that sends a hidden form
+    V->>S: Change email, with the victim's cookie
+    Note over S: With no token or SameSite, it looks genuine
+```
+
 **What:** another site makes the victim's browser send a request that changes something, with their cookies attached.
 
 **Why:** cookies are sent according to the *destination*, and the server cannot tell who caused the request.
@@ -193,6 +255,19 @@ Introduce it with `Content-Security-Policy-Report-Only`, read the reports, fix, 
 ---
 
 ## 7. Broken access control
+
+```mermaid
+flowchart TD
+    R["Request"] --> A{"Logged in?"}
+    A -->|No| X1["401"]
+    A -->|Yes| B{"May this role<br/>use this feature?"}
+    B -->|No| X2["403"]
+    B -->|Yes| C{"Does this record<br/>belong to them?"}
+    C -->|No| X3["404 or 403"]
+    C -->|Yes| D{"Are these fields<br/>allowed?"}
+    D -->|No| X4["Leave out or refuse"]
+    D -->|Yes| OK["Do it"]
+```
 
 **What:** the server does not check whether *this* user may do *this* action on *this* object.
 
@@ -230,6 +305,18 @@ One statement checks and changes together. If it changed zero rows, refuse.
 ---
 
 ## 8. SSRF
+
+```mermaid
+sequenceDiagram
+    participant A as Attacker
+    participant S as Your web server
+    participant I as Internal service
+    A-xI: Direct request, blocked by the firewall
+    A->>S: Normal request containing a URL
+    S->>I: Server fetches the URL, trusted because it is inside
+    I-->>S: Internal data
+    S-->>A: Internal data in the response
+```
 
 **What:** the server sends a request to an address chosen by the attacker.
 **Why it matters:** the server sits *inside*, and internal systems trust it.
@@ -431,6 +518,11 @@ A race condition: two requests at once both read the old balance and both pay ou
 ---
 
 ## 14. How to describe a test
+
+```mermaid
+flowchart TD
+    A["Agree<br/>scope"] --> B["Understand"] --> C["Map"] --> D["Test"] --> E["Confirm"] --> F["Report"] --> G["Retest"]
+```
 
 *"You get a web application to test. What do you do?"*
 

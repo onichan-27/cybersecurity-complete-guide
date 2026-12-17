@@ -62,6 +62,13 @@ No. Internal services may use HTTPS, and an allowed address can redirect somewhe
 
 ### Notes
 
+```mermaid
+flowchart TD
+    U["Upload"] --> S{"Size and type<br/>allowed?"}
+    S -->|No| X["Reject"]
+    S -->|Yes| R["New random name"] --> T["Store outside<br/>the web root"] --> D["Serve as data,<br/>never run it"]
+```
+
 The worst case is uploading a file that the server then **runs**. A **web shell** is a script that takes commands from the attacker through web requests.
 
 | Check | Can the attacker control it? |

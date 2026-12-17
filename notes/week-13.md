@@ -12,6 +12,14 @@ Previous: [Week 12](week-12.md) · [Index](README.md) · Next: [Week 14](week-14
 
 ### Notes
 
+```mermaid
+flowchart LR
+    B["Browser<br/>front end"] -->|"HTTP request"| S["Web server and<br/>application"]
+    S -->|query| D[("Database")]
+    D -->|rows| S
+    S -->|"HTTP response"| B
+```
+
 ```
 Browser  ──request──▶  Web server  ──▶  Application  ──query──▶  Database
          ◀─response──              ◀──              ◀──data────
@@ -101,6 +109,11 @@ SOP stops *reading*. It does not stop every kind of *sending*, which is why CSRF
 **Goal:** see and change your own traffic.
 
 ### Notes
+
+```mermaid
+flowchart LR
+    B["Browser"] <-->|"you can read and change<br/>each request"| P["Burp Suite proxy<br/>127.0.0.1:8080"] <--> S["Your practice site"]
+```
 
 **Burp Suite Community** is a proxy that sits between browser and server and lets you pause, read and change each request.
 

@@ -27,6 +27,13 @@ You will not be asked to invent a cipher. You will be asked to choose the right 
 
 ## 2. Symmetric encryption
 
+```mermaid
+flowchart LR
+    P["Plaintext"] --> E["Encrypt"] --> X["Ciphertext"] --> D["Decrypt"] --> P2["Plaintext"]
+    K["One shared key"] --> E
+    K --> D
+```
+
 One key for both directions. It is fast, so it handles all bulk data.
 
 **AES** is a block cipher: it turns 16 bytes into 16 other bytes, with a key of 128, 192 or 256 bits. Real messages are longer, so you need a **mode of operation**, and that is where the mistakes happen.
@@ -93,6 +100,18 @@ Input of any length, output of fixed length, with no key and no way back.
 
 ## 4. Message authentication (HMAC)
 
+```mermaid
+flowchart TD
+    M["Message"] --> H1["HMAC"]
+    K1["Shared key"] --> H1
+    H1 --> T["Message + tag sent"]
+    T --> H2["Receiver calculates<br/>HMAC again"]
+    K2["Same shared key"] --> H2
+    H2 --> Q{"Tags equal?"}
+    Q -->|Yes| A["Accept"]
+    Q -->|No| R["Reject: changed or forged"]
+```
+
 A hash alone does not stop tampering, because the attacker can simply hash the changed message again. A MAC mixes in a shared key.
 
 ```
@@ -119,6 +138,19 @@ Two people who have never met agree on a key while everyone listens. With toy nu
 | Picks a secret | a = 6 | b = 15 |
 | Sends | 5⁶ mod 23 = **8** | 5¹⁵ mod 23 = **19** |
 | Calculates | 19⁶ mod 23 = **2** | 8¹⁵ mod 23 = **2** |
+
+```mermaid
+sequenceDiagram
+    participant A as Amir (secret 6)
+    participant E as Listener
+    participant B as Bela (secret 15)
+    Note over A,B: Public: p = 23, g = 5
+    A->>B: 8
+    B->>A: 19
+    Note over A: 19^6 mod 23 = 2
+    Note over B: 8^15 mod 23 = 2
+    Note over E: Sees 23, 5, 8 and 19, but not 2
+```
 
 Both reach **2**. A listener sees 23, 5, 8 and 19, but would need to find the exponent: the **discrete logarithm problem**. With real sizes, that is not feasible. **ECDH** is the same idea on elliptic curves, with much smaller numbers.
 
@@ -156,6 +188,20 @@ Real RSA never works on the raw message. It needs random padding: **OAEP** for e
 
 **Signing correctly:** hash the message, then sign the hash with your **private** key. Others verify with your **public** key.
 
+```mermaid
+flowchart TD
+    subgraph S["Signer"]
+        M["Message"] --> H["Hash"] --> G["Sign with<br/>PRIVATE key"]
+    end
+    G --> X["Message + signature"]
+    subgraph V["Verifier"]
+        X2["Hash the message"] --> C{"Check with<br/>PUBLIC key"}
+        C -->|Valid| Y["Genuine and unchanged"]
+        C -->|Invalid| N["Reject"]
+    end
+    X --> X2
+```
+
 > "Encrypting with the private key" is a common but poor description of signing. Say "sign with the private key". ECDSA and Ed25519 do not encrypt at all.
 
 **Hybrid encryption.** Public-key methods are slow and limited in size. So systems use them to agree a random symmetric key, then use AES for the data. TLS, PGP and Signal all do this.
@@ -165,6 +211,13 @@ Real RSA never works on the raw message. It needs random padding: **OAEP** for e
 ---
 
 ## 7. Certificates and PKI
+
+```mermaid
+flowchart TD
+    R["Root CA<br/>already trusted by your device, key kept offline"] -->|signs| I["Intermediate CA"]
+    I -->|signs| L["Website certificate<br/>example.com and its public key"]
+    L -->|"server proves it holds the private key"| B["Browser shows the page"]
+```
 
 An X.509 certificate says: *"This public key belongs to this name, until this date. Signed, this CA."*
 
@@ -214,6 +267,16 @@ Sixteen lowercase letters beat eight complicated characters by far: **length mat
 | Pepper, stored elsewhere | Yes | Yes | Yes | **Yes** |
 
 **Choose:** Argon2id first, then scrypt, then bcrypt. PBKDF2 where FIPS compliance requires it. Argon2id and scrypt also need **memory**, which removes much of the advantage of graphics cards. bcrypt ignores everything after 72 bytes. This surprises people who feed it long passphrases.
+
+```mermaid
+flowchart LR
+    P["Password"] --> H["Slow hash<br/>Argon2id"]
+    S["Random salt<br/>different for each user"] --> H
+    H --> D[("Database stores<br/>salt + hash")]
+    L["Password at login"] --> H2["Same slow hash<br/>with the stored salt"]
+    D --> H2
+    H2 --> Q{"Equal?"}
+```
 
 **Upgrading old hashes without resetting everyone:** wrap the old hash in a new one, such as `argon2(md5(password))`, today. Then, when each user logs in, replace it with a clean `argon2(password)`. This is a fine answer to a common scenario question.
 
@@ -270,9 +333,14 @@ Anyone can decode the first two. **Signed does not mean secret.**
 
 **Envelope encryption**, which every cloud uses:
 
-```
-Data        encrypted with → data key (new for each object)
-Data key    encrypted with → master key (never leaves the KMS)
+```mermaid
+flowchart TD
+    MK["Master key<br/>never leaves the KMS"] -->|"encrypts the data key"| E1["Encrypted data key"]
+    DK["Data key<br/>new for each object"] --> E1
+    DK -->|"encrypts the data"| E2["Encrypted data"]
+    D["Data"] --> E2
+    E1 --> S[("Stored together")]
+    E2 --> S
 ```
 
 You store the encrypted data and the encrypted data key together. Rotating the master key means encrypting the small data keys again, not petabytes of data. Every use is logged in the KMS, and permission can be withdrawn in one place.

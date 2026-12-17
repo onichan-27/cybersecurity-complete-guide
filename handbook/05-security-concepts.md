@@ -10,6 +10,14 @@ This is where candidates sound either like a textbook or like a colleague. The d
 
 ## 1. Thinking in risk
 
+```mermaid
+flowchart LR
+    T["Threat<br/>attacker with a leaked password"] -->|uses| V["Vulnerability<br/>VPN has no MFA"]
+    V -->|"leads to"| E["Event<br/>reaches internal systems"]
+    E -->|causes| I["Impact<br/>data loss and fine"]
+    C["Control: MFA"] -.->|reduces| V
+```
+
 > **Risk = the likelihood that a threat uses a vulnerability, and the impact if it does.**
 
 A complete risk statement has four parts. Practise saying it like this:
@@ -77,11 +85,14 @@ Find design problems before code exists. Four questions:
 
 ### Worked example: "forgot password"
 
-```
-User ──email──▶ [Web app] ──▶ (Token database)
-                   │
-                   └──▶ Email provider ──▶ User's inbox
-        - - - - - - trust boundary around app and database - - - - - -
+```mermaid
+flowchart TD
+    U["User"] -->|email address| A
+    subgraph TB["Trust boundary"]
+        A["Web app"] --> D[("Token database")]
+    end
+    A -->|reset link| P["Email provider"]
+    P --> M["User's inbox"]
 ```
 
 | STRIDE | What can go wrong | Decision |
@@ -110,6 +121,19 @@ Draw the **trust boundaries** first. Most threats lie where data crosses one.
 2. At login, the site sends a random challenge.
 3. The device checks the website's real address, asks for your fingerprint or PIN, and signs the challenge.
 4. The site verifies with the public key.
+
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant D as Device (private key)
+    participant W as Website (public key)
+    W->>D: Random challenge
+    D->>D: Check the real website address
+    D->>U: Fingerprint or PIN?
+    U-->>D: Confirmed
+    D->>W: Signed challenge
+    Note over W: Verifies with the public key
+```
 
 | Attack | Why it fails |
 |---|---|
@@ -166,12 +190,19 @@ Many candidates confuse these three.
 
 **Authorisation code flow with PKCE:**
 
-```
-1 App creates a random secret (verifier) and sends the user to the login server
-  with its hash (challenge), a "state" value and the redirect address
-2 The user logs in there and agrees. The app never sees the password
-3 The login server sends the browser back with a short-lived code
-4 The app exchanges code + verifier for tokens, directly with the server
+```mermaid
+sequenceDiagram
+    participant U as User's browser
+    participant A as App
+    participant L as Login server
+    Note over A: Creates a verifier and its hash (challenge)
+    A->>U: Redirect with challenge, state and redirect address
+    U->>L: User logs in and agrees
+    Note over L: The app never sees the password
+    L-->>U: Redirect back with a short-lived code
+    U->>A: Code and state
+    A->>L: Code and verifier
+    L-->>A: Tokens
 ```
 
 | Part | Stops |
@@ -187,6 +218,11 @@ Many candidates confuse these three.
 ---
 
 ## 7. Describing attacks: kill chain and ATT&CK
+
+```mermaid
+flowchart TD
+    A["1. Recon-<br/>naissance"] --> B["2. Weapon-<br/>isation"] --> C["3. Delivery"] --> D["4. Exploit-<br/>ation"] --> E["5. Install-<br/>ation"] --> F["6. Command<br/>and control"] --> G["7. Actions on<br/>objectives"]
+```
 
 | | Cyber Kill Chain | MITRE ATT&CK |
 |---|---|---|
@@ -205,6 +241,14 @@ Many candidates confuse these three.
 | Domain name | Hours |
 | Tool | Days |
 | **Behaviour** | They must learn a new way to work |
+
+```mermaid
+flowchart BT
+    H["File hashes: trivial to change"] --> I["IP addresses: minutes"]
+    I --> D["Domain names: hours"]
+    D --> T["Tools: days"]
+    T --> B["Behaviour: hardest to change"]
+```
 
 That is why good defenders invest in behaviour rather than lists.
 
@@ -279,11 +323,23 @@ Every action on every bucket. A reviewer asks: which actions, which bucket, from
 | Deploy | Image and configuration scan, signing |
 | Run | Monitoring, patching |
 
+```mermaid
+flowchart LR
+    W["Write<br/>secret scanning"] --> B["Build<br/>SAST, SCA"] --> T["Test<br/>DAST"] --> D["Deploy<br/>image scan, signing"] --> R["Run<br/>monitoring, patching"]
+    R -.->|"findings go back"| W
+```
+
 SAST sees all the code but not the environment, with many false positives. DAST sees real behaviour but only the parts it reaches. They complement each other.
 
 ---
 
 ## 9. Resilience, backup and recovery
+
+```mermaid
+flowchart LR
+    B["Last good backup"] ---|"RPO: data you can lose"| X["Disaster"]
+    X ---|"RTO: time you can be down"| R["Service restored"]
+```
 
 | Term | Question | Example |
 |---|---|---|
@@ -297,6 +353,16 @@ SAST sees all the code but not the environment, with many false positives. DAST 
 | Full | Everything | One set. Simple |
 | Differential | Changes since the last **full** | Full + latest differential |
 | Incremental | Changes since the last backup of **any** kind | Full + every incremental in order |
+
+```mermaid
+flowchart LR
+    subgraph DI["Differential: restore 2 sets"]
+        F1["Sunday full"] --> W1["Wednesday<br/>all changes since Sunday"]
+    end
+    subgraph IN["Incremental: restore 4 sets"]
+        F2["Sunday full"] --> M["Monday"] --> T["Tuesday"] --> W2["Wednesday"]
+    end
+```
 
 Example: full on Sunday, failure on Thursday morning. Differential: restore 2 sets (Sunday, Wednesday). Incremental: restore 4 (Sunday, Monday, Tuesday, Wednesday).
 

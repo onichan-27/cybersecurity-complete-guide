@@ -12,6 +12,13 @@ Previous: [Week 2](week-02.md) · [Index](README.md) · Next: [Week 4](week-04.m
 
 ### Notes
 
+```mermaid
+flowchart LR
+    M["rwxr-x---<br/>750"] --> O["Owner: rwx<br/>4+2+1 = 7"]
+    M --> G["Group: r-x<br/>4+0+1 = 5"]
+    M --> T["Others: ---<br/>0"]
+```
+
 Everything in Linux hangs from one root directory, `/`. The places that matter most in security:
 
 | Path | Contains |
@@ -214,6 +221,18 @@ sudo ss -tulpn
 
 ### Notes
 
+```mermaid
+sequenceDiagram
+    participant C as You (private key)
+    participant S as Server (public key)
+    C->>S: I want to log in with this key
+    Note over S: Is it in authorized_keys?
+    C->>S: Signature made with the private key
+    Note over S: Checks it with the public key
+    S-->>C: Logged in
+    Note over C: The private key never leaves your machine
+```
+
 **Two places for logs.** The **journal** (read with `journalctl`) and text files in `/var/log`. On Ubuntu, logins go to `/var/log/auth.log`.
 
 ```
@@ -279,6 +298,11 @@ sudo journalctl -u ssh --since "10 minutes ago"
 **Goal:** turn a raw log into an answer.
 
 ### Notes
+
+```mermaid
+flowchart TD
+    F["Log file"] --> A["grep<br/>pick lines"] -->|pipe| B["sort<br/>group equal lines"] -->|pipe| C["uniq -c<br/>count them"] -->|pipe| D["sort -rn<br/>biggest first"]
+```
 
 Programs read **stdin** and write **stdout** and **stderr** (errors).
 

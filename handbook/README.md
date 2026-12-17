@@ -25,6 +25,13 @@ Deep notes for interviews, organised by subject. Use them together with the hand
 
 ## How to study a chapter
 
+```mermaid
+flowchart TD
+    A["Read a section"] --> B["Explain it aloud"] --> C["Do the lab"] --> D["Answer the questions"] --> E{"Score 2 or 3?"}
+    E -->|Yes| F["Next section"]
+    E -->|No| G["Repeat after<br/>1, 3 and 7 days"] --> D
+```
+
 1. Read one section, close it, and explain it aloud in your own words.
 2. Do the matching lab in the session notes.
 3. Answer the questions **aloud** before opening each answer.

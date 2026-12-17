@@ -138,6 +138,15 @@ Probes can crash fragile services or fill logs. Agree scope, time window, contac
 
 ### Notes
 
+```mermaid
+flowchart TD
+    A["Scanner finding"] --> B{"Does the installed package<br/>include the fix?"}
+    B -->|Yes| F["False positive:<br/>write down the evidence"]
+    B -->|No| C{"Is the affected<br/>feature in use?"}
+    C -->|No| L["Lower priority:<br/>note the reason"]
+    C -->|Yes| R["Real finding:<br/>report it"]
+```
+
 | | Scanner says vulnerable | Scanner says fine |
 |---|---|---|
 | **Really vulnerable** | True positive | **False negative** (dangerous) |

@@ -8,6 +8,18 @@ Months are estimates. Move on when you meet the "Done when" checks, not when the
 
 ## Overview
 
+```mermaid
+flowchart TD
+    P0["Phase 0: lab setup<br/>week 1"] --> P1["Phase 1: fill the gaps<br/>weeks 2-6"]
+    P1 --> P2["Phase 2: fundamentals<br/>weeks 7-9"]
+    P2 --> P3["Phase 3: recon, web, vulnerabilities<br/>weeks 10-18"]
+    P3 --> P4{"Phase 4: try both, choose<br/>weeks 19-22"}
+    P4 -->|Defense| TA["Track A: SOC analyst<br/>weeks 23-46"]
+    P4 -->|Offense| TB["Track B: junior penetration tester<br/>weeks 23-46"]
+    TA --> P6["Phase 6: cloud and specialise<br/>week 47 onwards"]
+    TB --> P6
+```
+
 | Phase | Weeks | Roughly | Focus |
 |---|---|---|---|
 | 0 | 1 | Early Dec 2026 | Lab setup |

@@ -12,6 +12,14 @@ Previous: [Week 9](week-09.md) · [Index](README.md) · Next: [Week 11](week-11.
 
 ### Notes
 
+```mermaid
+flowchart TD
+    R["Reconnaissance"] --> P["Passive<br/>no contact with the target"]
+    R --> A["Active<br/>contact: permission needed"]
+    P --> P1["Public records, certificates,<br/>search engines"]
+    A --> A1["Port scans, requests<br/>to its servers"]
+```
+
 **Reconnaissance** means learning about a target before testing it.
 
 | | Passive | Active |

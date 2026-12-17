@@ -12,6 +12,23 @@ Linux output shown here is *typical output*. Run the commands on your own VM and
 
 ## 1. Kernel and user space
 
+```mermaid
+flowchart TD
+    subgraph US["User space"]
+        A["cat"]
+        B["Web server"]
+        C["Root's programs too"]
+    end
+    subgraph KS["Kernel space"]
+        K["System call handler"] --> P{"Permission<br/>check"}
+        P -->|Allowed| D["Files, memory, network, devices"]
+        P -->|Refused| E["Permission denied"]
+    end
+    A -->|"openat()"| K
+    B -->|"accept()"| K
+    C -->|"any system call"| K
+```
+
 The processor runs in two modes. The **kernel** runs with full control over hardware and memory. Everything else, including root's programs, runs in **user space**, and must *ask* the kernel to do anything real: open a file, send a packet, start a process.
 
 That request is a **system call**. When you run `cat notes.txt`:
@@ -36,6 +53,11 @@ You can watch it: `strace -e trace=openat,read,write cat notes.txt`.
 
 ## 2. The boot process
 
+```mermaid
+flowchart TD
+    A["UEFI firmware"] --> B["GRUB<br/>boot loader"] --> C["Kernel"] --> D["initramfs<br/>unlock disk"] --> E["systemd<br/>PID 1"] --> F["Services<br/>and login"]
+```
+
 | Stage | What happens | Security control |
 |---|---|---|
 | Firmware (UEFI) | Tests hardware, finds a boot loader | Firmware password, **Secure Boot** checks signatures |
@@ -49,6 +71,14 @@ You can watch it: `strace -e trace=openat,read,write cat notes.txt`.
 ---
 
 ## 3. Processes
+
+```mermaid
+flowchart TD
+    S["Shell<br/>PID 100"] -->|"fork: copy"| C["Child shell<br/>PID 101"]
+    C -->|"exec: replace program"| P["cat<br/>still PID 101"]
+    P -->|"exit"| Z["Zombie until<br/>the parent collects it"]
+    Z -->|"parent calls wait"| G["Gone"]
+```
 
 A process has a PID, a parent (PPID), an owner, memory, open files and an environment.
 
@@ -94,6 +124,14 @@ A process name in `ps` can be changed by the process itself. `/proc/PID/exe` is 
 
 ## 4. Files, inodes and links
 
+```mermaid
+flowchart LR
+    A["report.txt"] -->|name| I["Inode 5012<br/>owner, permissions, times"]
+    B["backup.txt<br/>hard link"] -->|name| I
+    I --> D[("Data on disk")]
+    S["shortcut<br/>symbolic link"] -.->|"holds the path"| A
+```
+
 A **file name is not the file.** The file is an **inode**, holding owner, permissions, size, times and the location of the data. A directory is simply a list of names pointing to inode numbers.
 
 That one fact explains a lot:
@@ -121,6 +159,17 @@ That one fact explains a lot:
 ## 5. Permissions in depth
 
 ### How the kernel decides
+
+```mermaid
+flowchart TD
+    A["Process wants a file"] --> B{"Effective UID 0?"}
+    B -->|Yes| OK["Nearly everything allowed"]
+    B -->|No| C{"Is it the owner?"}
+    C -->|Yes| O["Use owner bits and stop"]
+    C -->|No| D{"In the group?"}
+    D -->|Yes| G["Use group bits and stop"]
+    D -->|No| E["Use other bits"]
+```
 
 1. Is the effective UID 0? Nearly everything is allowed.
 2. Is it the **owner**? Use the owner bits, **and stop**.
@@ -293,6 +342,22 @@ Then search: `ausearch -k identity`.
 ---
 
 ## 9. Containers from the inside
+
+```mermaid
+flowchart TB
+    subgraph VM["Virtual machines"]
+        direction TB
+        V1["App A + its own kernel"] --> H["Hypervisor"]
+        V2["App B + its own kernel"] --> H
+        H --> HW1["Hardware"]
+    end
+    subgraph CT["Containers"]
+        direction TB
+        C1["App A"] --> K["One shared host kernel"]
+        C2["App B"] --> K
+        K --> HW2["Hardware"]
+    end
+```
 
 There is no "container" object in Linux. A container is an **ordinary process** with three kernel features around it:
 
