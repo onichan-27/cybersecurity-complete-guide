@@ -1,0 +1,9 @@
+2026-12-20T10:15:01.120411+00:00 ubuntu sshd[2101]: Failed password for invalid user admin from 192.168.64.2 port 51234 ssh2
+2026-12-20T10:15:04.532190+00:00 ubuntu sshd[2101]: Failed password for invalid user admin from 192.168.64.2 port 51234 ssh2
+2026-12-20T10:15:09.001742+00:00 ubuntu sshd[2107]: Failed password for student from 192.168.64.2 port 51240 ssh2
+2026-12-20T10:15:12.440018+00:00 ubuntu sshd[2107]: Failed password for student from 192.168.64.2 port 51240 ssh2
+2026-12-20T10:15:15.903377+00:00 ubuntu sshd[2107]: Failed password for student from 192.168.64.2 port 51240 ssh2
+2026-12-20T10:15:21.228105+00:00 ubuntu sshd[2113]: Accepted password for student from 192.168.64.2 port 51246 ssh2
+2026-12-20T10:20:44.618830+00:00 ubuntu sudo:  student : TTY=pts/0 ; PWD=/home/student ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
+2026-12-20T11:02:10.300921+00:00 ubuntu sshd[2250]: Failed password for root from 192.168.64.9 port 40022 ssh2
+2026-12-20T11:30:00.114562+00:00 ubuntu sshd[2301]: Accepted publickey for student from 192.168.64.1 port 50110 ssh2: ED25519 SHA256:EXAMPLEONLY
